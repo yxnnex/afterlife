@@ -324,6 +324,17 @@
             gap: 12px;
             justify-content: center;
         }
+
+        .hidden { display: none !important; }
+
+        .fichaje-card { text-align: center; }
+        .shift-status { font-size: 1rem; color: var(--teal-color); margin-bottom: 15px; min-height: 1.4em; }
+        .fichaje-buttons { display: flex; justify-content: center; gap: 15px; }
+        .btn-big { font-size: 1.2rem; padding: 16px 40px; border-radius: 8px; min-width: 240px; }
+        .time-adjust { margin-top: 18px; font-size: 0.85rem; color: #aaa; }
+        .time-adjust summary { cursor: pointer; }
+        .time-row { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 12px; }
+        .total-section { position: sticky; top: 20px; }
     </style>
 </head>
 <body>
@@ -335,12 +346,31 @@
 <div class="container">
     <h1>PRECIOS AFTERLIFE Y CONTROL DE HORAS</h1>
 
-    <!-- 1. SECCIÓN SUPERIOR: CALCULADORA Y TOTAL -->
-    <div class="top-section-grid">
-        <div class="card">
-            <h2>Calculadora de Cobro</h2>
-            <p style="font-size: 0.85rem; text-align: center; margin-bottom: 12px;">Selecciona la cantidad de ítems:</p>
-            <table>
+    <!-- FICHAJE -->
+    <div class="card fichaje-card">
+        <h2>Fichaje de Turno</h2>
+        <div id="shiftStatus" class="shift-status"></div>
+        <div class="fichaje-buttons">
+            <button class="btn btn-ingreso btn-big" id="btnIngreso" onclick="registrarIngreso()">▶ Marcar Ingreso</button>
+            <button class="btn btn-egreso btn-big hidden" id="btnEgreso" onclick="registrarEgreso()">■ Marcar Egreso</button>
+        </div>
+        <details class="time-adjust">
+            <summary>Cambiar la hora manualmente</summary>
+            <div class="time-row">
+                <label>Hora:</label>
+                <input type="time" id="shiftTimeInput">
+                <button class="btn btn-small" onclick="forceTimeNow()">⏱ Hora Actual</button>
+            </div>
+        </details>
+    </div>
+
+    <!-- CALCULADORA: solo visible durante el turno -->
+    <div id="pricesSection" class="hidden">
+        <div class="top-section-grid">
+            <div class="card">
+                <h2>Calculadora de Cobro</h2>
+                <p style="font-size: 0.85rem; text-align: center; margin-bottom: 12px;">Selecciona la cantidad de ítems:</p>
+                <table>
                 <tr><th>Ítem</th><th>Precio</th><th>Cant.</th></tr>
                 <tr><td>Rep. Básica</td><td>$150</td><td><input type="number" class="item-calc" data-price="150" value="0" min="0"></td></tr>
                 <tr><td>Rep. Full</td><td>$1000</td><td><input type="number" class="item-calc" data-price="1000" value="0" min="0"></td></tr>
@@ -355,41 +385,20 @@
                 <tr><td>Puerta / Capot / Baúl / Neum.</td><td>$30</td><td><input type="number" class="item-calc" data-price="30" value="0" min="0"></td></tr>
                 <tr><td>Piezas Separadas</td><td>$300</td><td><input type="number" class="item-calc" data-price="300" value="0" min="0"></td></tr>
             </table>
-        </div>
+            </div>
 
-        <div class="card total-section">
-            <h3>Total a Transferir / Cobrar</h3>
-            <div class="total-amount" id="totalDisplay">$0</div>
-            <button class="btn" onclick="resetForm()">Reiniciar Calculadora</button>
+            <div class="card total-section">
+                <h3>Total a Transferir / Cobrar</h3>
+                <div class="total-amount" id="totalDisplay">$0</div>
+                <button class="btn" onclick="resetForm()">Reiniciar Calculadora</button>
+            </div>
         </div>
     </div>
 
-    <div class="section-divider"></div>
-
-    <!-- 2. SECCIÓN INFERIOR: FICHAJE Y PROGRESO -->
-    <div class="bottom-hours-grid">
-        <div class="card">
-            <h2>Fichaje de Turno (Ingreso / Egreso)</h2>
-            <p style="font-size: 0.85rem; text-align: center; color: #aaa;">La hora se sincroniza en tiempo real. Puedes cambiarla manualmente si lo deseas:</p>
-            
-            <div style="display: flex; justify-content: center; align-items: center; gap: 10px; margin: 15px 0;">
-                <label style="font-size: 0.9rem;">Hora:</label>
-                <input type="time" id="shiftTimeInput">
-                <button class="btn btn-small" onclick="forceTimeNow()">⏱ Hora Actual</button>
-            </div>
-
-            <div style="display: flex; gap: 15px; justify-content: center;">
-                <button class="btn btn-ingreso" onclick="registrarIngreso()">Ingreso</button>
-                <button class="btn btn-egreso" onclick="registrarEgreso()">Egreso</button>
-            </div>
-
-            <div id="shiftStatus" style="text-align: center; margin-top: 15px; font-size: 0.85rem; color: var(--teal-color);"></div>
-        </div>
-
-        <div class="card">
-            <h2>Progreso de Horas</h2>
-            
-            <div class="progress-grid">
+    <!-- PROGRESO -->
+    <div class="card">
+        <h2>Progreso de Horas</h2>
+        <div class="progress-grid">
                 <div class="progress-circle-container">
                     <div class="progress-circle-title">Hoy</div>
                     <div class="circle-wrapper">
@@ -413,7 +422,7 @@
                         </svg>
                         <div class="circle-text">
                             <div class="main-val" id="textWeekHHMM">00:00</div>
-                            <div class="sub-val" id="textWeekDec">0.00h / 7h</div>
+                            <div class="sub-val" id="textWeekDec">0.00h / 6h</div>
                         </div>
                     </div>
                 </div>
@@ -435,14 +444,13 @@
 
             <div style="text-align: center; margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 12px;">
                 <div style="font-size: 0.95rem; margin-bottom: 5px;">Formato Trabajo (Decimal): <strong id="decimalTotalDisplay" style="color: var(--teal-color);">0.00 horas</strong></div>
-                <div style="font-size: 0.85rem; color: #ff8b9e; margin-bottom: 12px;" id="remainingWeekDisplay">Faltan para la meta semanal (7h): 7.00 hrs (07:00)</div>
+                <div style="font-size: 0.85rem; color: #ff8b9e; margin-bottom: 12px;" id="remainingWeekDisplay">Faltan para la meta semanal (6h): 6.00 hrs (06:00)</div>
                 <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
                     <button class="btn" style="font-size: 0.8rem; padding: 5px 12px;" onclick="promptEditWeekHours()">✎ Ajustar Manualmente</button>
                     <button class="btn btn-danger" style="font-size: 0.8rem; padding: 5px 12px;" onclick="resetManualWeekMinutes()">Limpiar Horas Manuales</button>
                 </div>
             </div>
         </div>
-    </div>
 
     <!-- HISTORIAL DE TURNOS -->
     <div class="card" style="margin-top: 20px;">
@@ -492,7 +500,24 @@
             total += price * quantity;
         });
         totalDisplay.textContent = '$' + total.toLocaleString();
+        saveCalc();
     }
+
+    function saveCalc() {
+        try { localStorage.setItem('afterlife_calc_values', JSON.stringify([...inputs].map(i => i.value))); } catch (e) {}
+    }
+
+    function restoreCalc() {
+        try {
+            const v = JSON.parse(localStorage.getItem('afterlife_calc_values') || '[]');
+            inputs.forEach((inp, i) => { if (v[i] !== undefined) inp.value = v[i]; });
+        } catch (e) {}
+        calculateTotal();
+    }
+
+    inputs.forEach(input => input.addEventListener('focus', () => input.select()));
+
+    const WEEK_GOAL_MIN = 6 * 60; // meta semanal: 6 horas
 
     inputs.forEach(input => {
         input.addEventListener('input', calculateTotal);
@@ -569,10 +594,15 @@
     let activeShiftStart = localStorage.getItem('afterlife_active_shift_start') || null;
 
     function updateShiftStatusDisplay() {
-        if (activeShiftStart) {
+        const active = !!activeShiftStart;
+        document.getElementById('pricesSection').classList.toggle('hidden', !active);
+        document.getElementById('btnIngreso').classList.toggle('hidden', active);
+        document.getElementById('btnEgreso').classList.toggle('hidden', !active);
+
+        if (active) {
             const startDate = new Date(parseInt(activeShiftStart));
             const startFormatted = String(startDate.getHours()).padStart(2, '0') + ':' + String(startDate.getMinutes()).padStart(2, '0');
-            shiftStatus.textContent = `Turno en curso (avanzando en vivo) | Ingreso: ${startFormatted}`;
+            shiftStatus.textContent = `🟢 Turno en curso | Ingreso: ${startFormatted}`;
         } else {
             shiftStatus.textContent = `Sin turno activo. Marca Ingreso para comenzar.`;
         }
@@ -597,9 +627,9 @@
         activeShiftStart = startDate.getTime();
         localStorage.setItem('afterlife_active_shift_start', activeShiftStart);
         userHasManuallyEditedTime = false;
+        resetForm();
         updateShiftStatusDisplay();
         renderAllData();
-        showModal({ title: "Ingreso Registrado", body: `Turno iniciado a las <strong>${timeVal}</strong>.` });
     }
 
     function registrarEgreso() {
@@ -653,10 +683,17 @@
         let mins = diffMinutes % 60;
         let decHrs = (diffMinutes / 60).toFixed(2);
 
+        resetForm();
         renderAllData();
+
+        const weekMin = getWeekMinutes();
+        const faltan = WEEK_GOAL_MIN - weekMin;
+        const weekLine = faltan > 0
+            ? `Llevas <strong>${(weekMin / 60).toFixed(2)}h</strong> esta semana. Faltan <strong>${(faltan / 60).toFixed(2)}h</strong> para las 6h.`
+            : `Llevas <strong>${(weekMin / 60).toFixed(2)}h</strong> esta semana. ¡Meta de 6h cumplida! 🎉`;
         showModal({
-            title: "Egreso Registrado",
-            body: `Turno finalizado.<br>Tiempo registrado: <strong>${hrs}h ${mins}m (${decHrs} hrs)</strong>.`
+            title: "Turno Guardado",
+            body: `Tiempo de este turno: <strong>${hrs}h ${mins}m (${decHrs} hrs)</strong><br><br>${weekLine}`
         });
     }
 
@@ -679,6 +716,26 @@
         return monday.getTime();
     }
 
+    // Las horas manuales solo valen para la semana en que se cargaron (se resetean el lunes)
+    function getManualWeekMinutes() {
+        try {
+            const d = JSON.parse(localStorage.getItem('afterlife_manual_week') || 'null');
+            if (d && d.week === getStartOfWeek(new Date())) return d.minutes || 0;
+        } catch (e) {}
+        return 0;
+    }
+
+    function getWeekMinutes() {
+        const shifts = JSON.parse(localStorage.getItem('afterlife_shifts_list')) || [];
+        const startOfWeekMs = getStartOfWeek(new Date());
+        let total = getManualWeekMinutes();
+        shifts.forEach(sh => {
+            const t = sh.timestamp || parseDateString(sh.date);
+            if (t >= startOfWeekMs) total += sh.durationMinutes;
+        });
+        return total;
+    }
+
     function getStartOfMonth(date) {
         const d = new Date(date);
         return new Date(d.getFullYear(), d.getMonth(), 1, 0, 0, 0, 0).getTime();
@@ -694,7 +751,7 @@
 
     function renderAllData() {
         let shifts = JSON.parse(localStorage.getItem('afterlife_shifts_list')) || [];
-        let manualWeekMinutes = parseInt(localStorage.getItem('afterlife_manual_week_minutes')) || 0;
+        let manualWeekMinutes = getManualWeekMinutes();
 
         let totalWeekMinutes = manualWeekMinutes;
         let totalTodayMinutes = 0;
@@ -756,34 +813,34 @@
         let todayDec = (totalTodayMinutes / 60).toFixed(2);
         document.getElementById('textTodayHHMM').textContent = `${String(todayHrs).padStart(2,'0')}:${String(todayMins).padStart(2,'0')}`;
         document.getElementById('textTodayDec').textContent = `${todayDec}h`;
-        setCircleProgress('circleToday', (totalTodayMinutes / (7 * 60)) * 100);
+        setCircleProgress('circleToday', (totalTodayMinutes / WEEK_GOAL_MIN) * 100);
 
         let weekHrs = Math.floor(totalWeekMinutes / 60);
         let weekMins = totalWeekMinutes % 60;
         let weekDec = (totalWeekMinutes / 60).toFixed(2);
         document.getElementById('textWeekHHMM').textContent = `${String(weekHrs).padStart(2,'0')}:${String(weekMins).padStart(2,'0')}`;
-        document.getElementById('textWeekDec').textContent = `${weekDec}h / 7h`;
-        setCircleProgress('circleWeek', (totalWeekMinutes / 420) * 100);
+        document.getElementById('textWeekDec').textContent = `${weekDec}h / 6h`;
+        setCircleProgress('circleWeek', (totalWeekMinutes / WEEK_GOAL_MIN) * 100);
 
         let monthHrs = Math.floor(totalMonthMinutes / 60);
         let monthMins = totalMonthMinutes % 60;
         let monthDec = (totalMonthMinutes / 60).toFixed(2);
         document.getElementById('textMonthHHMM').textContent = `${String(monthHrs).padStart(2,'0')}:${String(monthMins).padStart(2,'0')}`;
         document.getElementById('textMonthDec').textContent = `${monthDec}h`;
-        setCircleProgress('circleMonth', (totalMonthMinutes / (30 * 60)) * 100);
+        setCircleProgress('circleMonth', (totalMonthMinutes / (4 * WEEK_GOAL_MIN)) * 100);
 
         document.getElementById('decimalTotalDisplay').textContent = `${weekDec} horas`;
 
-        let remainingMinutes = 420 - totalWeekMinutes;
+        let remainingMinutes = WEEK_GOAL_MIN - totalWeekMinutes;
         if (remainingMinutes > 0) {
             let remHrs = Math.floor(remainingMinutes / 60);
             let remMins = remainingMinutes % 60;
             let remDec = (remainingMinutes / 60).toFixed(2);
             document.getElementById('remainingWeekDisplay').textContent = 
-                `Faltan para la meta semanal (7h): ${remDec} hrs (${String(remHrs).padStart(2,'0')}:${String(remMins).padStart(2,'0')})`;
+                `Faltan para la meta semanal (6h): ${remDec} hrs (${String(remHrs).padStart(2,'0')}:${String(remMins).padStart(2,'0')})`;
             document.getElementById('remainingWeekDisplay').style.color = '#ff8b9e';
         } else {
-            document.getElementById('remainingWeekDisplay').textContent = `¡Meta semanal de 7 horas completada! 🎉`;
+            document.getElementById('remainingWeekDisplay').textContent = `¡Meta semanal de 6 horas completada! 🎉`;
             document.getElementById('remainingWeekDisplay').style.color = 'var(--teal-color)';
         }
     }
@@ -796,7 +853,7 @@
     }
 
     function promptEditWeekHours() {
-        let currentDec = (parseInt(localStorage.getItem('afterlife_manual_week_minutes') || 0) / 60).toFixed(2);
+        let currentDec = (getManualWeekMinutes() / 60).toFixed(2);
         showModal({
             title: "Editar Horas Manuales",
             body: "Ajustar horas acumuladas para la semana actual (en formato decimal, ej: <strong>2.75</strong> o <strong>5.50</strong>):",
@@ -805,18 +862,20 @@
             onAccept: (val) => {
                 let parsedDec = parseFloat(val) || 0;
                 let minutes = Math.round(parsedDec * 60);
-                localStorage.setItem('afterlife_manual_week_minutes', minutes);
+                localStorage.setItem('afterlife_manual_week', JSON.stringify({ week: getStartOfWeek(new Date()), minutes: minutes }));
                 renderAllData();
             }
         });
     }
 
     function resetManualWeekMinutes() {
-        localStorage.removeItem('afterlife_manual_week_minutes');
+        localStorage.removeItem('afterlife_manual_week');
         renderAllData();
         showModal({ title: "Horas Limpiadas", body: "Se eliminaron las horas manuales previas. Ahora solo se contabiliza el tiempo registrado de esta semana." });
     }
 
+    localStorage.removeItem('afterlife_manual_week_minutes'); // clave vieja
+    if (activeShiftStart) { restoreCalc(); } else { resetForm(); }
     forceTimeNow();
     updateShiftStatusDisplay();
     renderAllData();
