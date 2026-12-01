@@ -326,6 +326,12 @@
         }
 
         .hidden { display: none !important; }
+        input[type="date"] { padding: 6px; background: rgba(30, 30, 35, 0.9); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; text-align: center; font-size: 1rem; color-scheme: dark; }
+        .edit-form { display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; align-items: center; text-align: left; margin: 5px 0 10px; }
+        .edit-form label { font-size: 0.9rem; color: #ccc; }
+        .edit-form input { width: 100%; box-sizing: border-box; }
+        .edit-error { color: #ff8b9e; font-size: 0.85rem; min-height: 1.2em; margin-bottom: 8px; }
+        .row-actions { display: flex; gap: 4px; }
 
         .fichaje-card { text-align: center; }
         .shift-status { font-size: 1rem; color: var(--teal-color); margin-bottom: 15px; min-height: 1.4em; }
@@ -446,7 +452,7 @@
                 <div style="font-size: 0.95rem; margin-bottom: 5px;">Formato Trabajo (Decimal): <strong id="decimalTotalDisplay" style="color: var(--teal-color);">0.00 horas</strong></div>
                 <div style="font-size: 0.85rem; color: #ff8b9e; margin-bottom: 12px;" id="remainingWeekDisplay">Faltan para la meta semanal (6h): 6.00 hrs (06:00)</div>
                 <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
-                    <button class="btn" style="font-size: 0.8rem; padding: 5px 12px;" onclick="promptEditWeekHours()">✎ Ajustar Manualmente</button>
+                    <button class="btn" style="font-size: 0.8rem; padding: 5px 12px;" onclick="promptEditWeekHours()">✎ Fijar Total Semanal</button>
                     <button class="btn btn-danger" style="font-size: 0.8rem; padding: 5px 12px;" onclick="resetManualWeekMinutes()">Limpiar Horas Manuales</button>
                 </div>
             </div>
@@ -455,6 +461,9 @@
     <!-- HISTORIAL DE TURNOS -->
     <div class="card" style="margin-top: 20px;">
         <h2>Historial de Turnos</h2>
+        <div style="text-align:center; margin-bottom: 12px;">
+            <button class="btn btn-small" onclick="openShiftEditor(-1)">＋ Agregar turno manual</button>
+        </div>
         <table id="historyTable">
             <thead>
                 <tr>
@@ -472,6 +481,26 @@
 
     <div class="note">
         (Todo lo que no sea tuning lo cobran a su cuenta, o sea les transfieren los clientes)
+    </div>
+</div>
+
+<div class="modal-overlay" id="shiftEditModal">
+    <div class="modal-card">
+        <div class="modal-title" id="editTitle">Editar turno</div>
+        <div class="edit-form">
+            <label for="editDate">Fecha</label>
+            <input type="date" id="editDate">
+            <label for="editStart">Ingreso</label>
+            <input type="time" id="editStart">
+            <label for="editEnd">Egreso</label>
+            <input type="time" id="editEnd">
+        </div>
+        <div style="font-size:0.75rem; color:#888; margin-bottom:8px;">Si el egreso es menor que el ingreso, se cuenta como que pasó la medianoche.</div>
+        <div class="edit-error" id="editError"></div>
+        <div class="modal-buttons">
+            <button class="btn" onclick="saveShiftEditor()">Guardar</button>
+            <button class="btn btn-danger" onclick="closeShiftEditor()">Cancelar</button>
+        </div>
     </div>
 </div>
 
@@ -795,7 +824,10 @@
                 <td>${shift.startTime} - ${shift.endTime}</td>
                 <td>${timeHHMM}</td>
                 <td style="color: var(--teal-color); font-weight: bold;">${decVal}h</td>
-                <td><button class="btn btn-danger" style="padding:2px 6px; font-size:0.75rem;" onclick="deleteShift(${index})">Eliminar</button></td>
+                <td><div class="row-actions">
+                    <button class="btn" style="padding:2px 6px; font-size:0.75rem;" onclick="openShiftEditor(${index})">Editar</button>
+                    <button class="btn btn-danger" style="padding:2px 6px; font-size:0.75rem;" onclick="deleteShift(${index})">Eliminar</button>
+                </div></td>
             `;
         });
 
@@ -852,17 +884,98 @@
         renderAllData();
     }
 
+    // ---- Editor de turnos (editar uno existente o agregar uno manual) ----
+    let editingIndex = -1;
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function openShiftEditor(index) {
+        const shifts = JSON.parse(localStorage.getItem('afterlife_shifts_list')) || [];
+        editingIndex = index;
+        document.getElementById('editError').textContent = '';
+
+        let d, st = '', en = '';
+        if (index >= 0 && shifts[index]) {
+            const sh = shifts[index];
+            d = new Date(sh.timestamp || parseDateString(sh.date));
+            st = sh.startTime;
+            en = sh.endTime;
+            document.getElementById('editTitle').textContent = 'Editar turno';
+        } else {
+            editingIndex = -1;
+            d = new Date();
+            document.getElementById('editTitle').textContent = 'Agregar turno manual';
+        }
+
+        document.getElementById('editDate').value = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+        document.getElementById('editStart').value = st;
+        document.getElementById('editEnd').value = en;
+        document.getElementById('shiftEditModal').classList.add('active');
+    }
+
+    function closeShiftEditor() {
+        document.getElementById('shiftEditModal').classList.remove('active');
+    }
+
+    function saveShiftEditor() {
+        const errorEl = document.getElementById('editError');
+        const dateVal = document.getElementById('editDate').value;
+        const st = document.getElementById('editStart').value;
+        const en = document.getElementById('editEnd').value;
+
+        if (!dateVal || !st || !en) {
+            errorEl.textContent = 'Completa fecha, ingreso y egreso.';
+            return;
+        }
+
+        const [y, mo, da] = dateVal.split('-').map(Number);
+        const [sh, sm] = st.split(':').map(Number);
+        const [eh, em] = en.split(':').map(Number);
+
+        let minutes = (eh * 60 + em) - (sh * 60 + sm);
+        if (minutes === 0) {
+            errorEl.textContent = 'El ingreso y el egreso no pueden ser iguales.';
+            return;
+        }
+        if (minutes < 0) minutes += 24 * 60; // pasó la medianoche
+
+        const startDate = new Date(y, mo - 1, da, sh, sm, 0, 0);
+        const record = {
+            date: startDate.toLocaleDateString(),
+            timestamp: startDate.getTime(),
+            startTime: st,
+            endTime: en,
+            durationMinutes: minutes
+        };
+
+        let shifts = JSON.parse(localStorage.getItem('afterlife_shifts_list')) || [];
+        if (editingIndex >= 0 && shifts[editingIndex]) {
+            shifts[editingIndex] = record;
+        } else {
+            shifts.push(record);
+        }
+        shifts.sort((a, b) => (b.timestamp || parseDateString(b.date)) - (a.timestamp || parseDateString(a.date)));
+        localStorage.setItem('afterlife_shifts_list', JSON.stringify(shifts));
+
+        closeShiftEditor();
+        renderAllData();
+    }
+
+    // ---- Fijar el total real de la semana (ajusta la diferencia automáticamente) ----
     function promptEditWeekHours() {
-        let currentDec = (getManualWeekMinutes() / 60).toFixed(2);
+        const manual = getManualWeekMinutes();
+        const currentDec = (getWeekMinutes() / 60).toFixed(2);
         showModal({
-            title: "Editar Horas Manuales",
-            body: "Ajustar horas acumuladas para la semana actual (en formato decimal, ej: <strong>2.75</strong> o <strong>5.50</strong>):",
+            title: "Fijar total de la semana",
+            body: "Escribe el total <strong>real</strong> de horas de esta semana en decimal (ej: <strong>4.41</strong>). La diferencia con tus turnos se ajusta sola.",
             showInput: true,
             defaultValue: currentDec,
             onAccept: (val) => {
-                let parsedDec = parseFloat(val) || 0;
-                let minutes = Math.round(parsedDec * 60);
-                localStorage.setItem('afterlife_manual_week', JSON.stringify({ week: getStartOfWeek(new Date()), minutes: minutes }));
+                const target = parseFloat(String(val).replace(',', '.'));
+                if (isNaN(target) || target < 0) return;
+                const shiftsOnly = getWeekMinutes() - manual;
+                const adjust = Math.round(target * 60) - shiftsOnly;
+                localStorage.setItem('afterlife_manual_week', JSON.stringify({ week: getStartOfWeek(new Date()), minutes: adjust }));
                 renderAllData();
             }
         });
