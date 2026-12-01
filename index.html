@@ -326,6 +326,12 @@
         }
 
         .hidden { display: none !important; }
+        .week-header td { background: rgba(187, 134, 252, 0.12); border-top: 2px solid var(--accent-color); padding-top: 14px; padding-bottom: 12px; }
+        .week-title { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: var(--accent-color); font-weight: bold; font-size: 0.95rem; }
+        .week-total { color: var(--teal-color); }
+        .day-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .day-chip { font-size: 0.75rem; padding: 3px 9px; border-radius: 12px; background: rgba(255,255,255,0.06); color: #888; }
+        .day-chip.has { color: #fff; background: rgba(3, 218, 198, 0.18); }
         input[type="date"] { padding: 6px; background: rgba(30, 30, 35, 0.9); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; text-align: center; font-size: 1rem; color-scheme: dark; }
         .edit-form { display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; align-items: center; text-align: left; margin: 5px 0 10px; }
         .edit-form label { font-size: 0.9rem; color: #ccc; }
@@ -778,6 +784,80 @@
         return Date.now();
     }
 
+    // Historial separado por semana (lunes a domingo), con horas de cada día
+    function renderHistoryGrouped(shifts, tbody) {
+        const DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+        const fmt = d => d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+        const currentWeek = getStartOfWeek(new Date());
+        const manual = getManualWeekMinutes();
+
+        const items = shifts
+            .map((sh, index) => ({ sh, index, t: sh.timestamp || parseDateString(sh.date) }))
+            .sort((a, b) => b.t - a.t);
+
+        const groups = new Map();
+        items.forEach(it => {
+            const w = getStartOfWeek(it.t);
+            if (!groups.has(w)) groups.set(w, []);
+            groups.get(w).push(it);
+        });
+
+        groups.forEach((list, weekStart) => {
+            const perDay = [0, 0, 0, 0, 0, 0, 0];
+            let total = 0;
+            list.forEach(it => {
+                perDay[(new Date(it.t).getDay() + 6) % 7] += it.sh.durationMinutes;
+                total += it.sh.durationMinutes;
+            });
+
+            let note = '';
+            if (weekStart === currentWeek && manual !== 0) {
+                total += manual;
+                note = `<div style="font-size:0.75rem; color:#aaa; margin-top:6px;">Incluye ajuste manual de ${manual > 0 ? '+' : ''}${(manual / 60).toFixed(2)}h</div>`;
+            }
+
+            const ws = new Date(weekStart);
+            const we = new Date(weekStart);
+            we.setDate(we.getDate() + 6);
+            const th = Math.floor(Math.max(total, 0) / 60);
+            const tm = Math.max(total, 0) % 60;
+
+            const chips = perDay.map((m, i) =>
+                `<span class="day-chip ${m > 0 ? 'has' : ''}"><b>${DAYS[i]}</b> ${m > 0 ? (m / 60).toFixed(2) + 'h' : '–'}</span>`
+            ).join('');
+
+            const hr = tbody.insertRow();
+            hr.className = 'week-header';
+            hr.innerHTML = `<td colspan="5">
+                <div class="week-title">
+                    <span>Semana del ${fmt(ws)} al ${fmt(we)}${weekStart === currentWeek ? ' (actual)' : ''}</span>
+                    <span class="week-total">${(total / 60).toFixed(2)}h (${String(th).padStart(2,'0')}:${String(tm).padStart(2,'0')}) / 6h${total >= WEEK_GOAL_MIN ? ' ✅' : ''}</span>
+                </div>
+                <div class="day-chips">${chips}</div>${note}
+            </td>`;
+
+            list.forEach(({ sh, index }) => {
+                const decVal = (sh.durationMinutes / 60).toFixed(2);
+                const hrs = Math.floor(sh.durationMinutes / 60);
+                const mins = sh.durationMinutes % 60;
+                const timeHHMM = `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}`;
+                const dayName = DAYS[(new Date(sh.timestamp || parseDateString(sh.date)).getDay() + 6) % 7];
+
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${dayName} ${sh.date}</td>
+                    <td>${sh.startTime} - ${sh.endTime}</td>
+                    <td>${timeHHMM}</td>
+                    <td style="color: var(--teal-color); font-weight: bold;">${decVal}h</td>
+                    <td><div class="row-actions">
+                        <button class="btn" style="padding:2px 6px; font-size:0.75rem;" onclick="openShiftEditor(${index})">Editar</button>
+                        <button class="btn btn-danger" style="padding:2px 6px; font-size:0.75rem;" onclick="deleteShift(${index})">Eliminar</button>
+                    </div></td>
+                `;
+            });
+        });
+    }
+
     function renderAllData() {
         let shifts = JSON.parse(localStorage.getItem('afterlife_shifts_list')) || [];
         let manualWeekMinutes = getManualWeekMinutes();
@@ -798,38 +878,21 @@
         const startOfWeekMs = getStartOfWeek(now);
         const startOfMonthMs = getStartOfMonth(now);
 
-        shifts.forEach((shift, index) => {
+        shifts.forEach((shift) => {
             const shiftTime = shift.timestamp || parseDateString(shift.date);
 
             if (shift.date === todayStr) {
                 totalTodayMinutes += shift.durationMinutes;
             }
-
             if (shiftTime >= startOfWeekMs) {
                 totalWeekMinutes += shift.durationMinutes;
             }
-
             if (shiftTime >= startOfMonthMs) {
                 totalMonthMinutes += shift.durationMinutes;
             }
-
-            let decVal = (shift.durationMinutes / 60).toFixed(2);
-            let hrs = Math.floor(shift.durationMinutes / 60);
-            let mins = shift.durationMinutes % 60;
-            let timeHHMM = `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}`;
-
-            let row = tbody.insertRow();
-            row.innerHTML = `
-                <td>${shift.date}</td>
-                <td>${shift.startTime} - ${shift.endTime}</td>
-                <td>${timeHHMM}</td>
-                <td style="color: var(--teal-color); font-weight: bold;">${decVal}h</td>
-                <td><div class="row-actions">
-                    <button class="btn" style="padding:2px 6px; font-size:0.75rem;" onclick="openShiftEditor(${index})">Editar</button>
-                    <button class="btn btn-danger" style="padding:2px 6px; font-size:0.75rem;" onclick="deleteShift(${index})">Eliminar</button>
-                </div></td>
-            `;
         });
+
+        renderHistoryGrouped(shifts, tbody);
 
         if (activeShiftStart) {
             let activeDiffMinutes = Math.floor((Date.now() - parseInt(activeShiftStart)) / 60000);
