@@ -354,7 +354,12 @@
         .nav-btn:hover { border-color: var(--accent-color); color: var(--accent-color); }
         .nav-btn.active { background: var(--accent-color); color: #121212; border-color: var(--accent-color); }
 
-        .idle-card { text-align: center; padding: 70px 20px; }
+        .idle-card {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 60px 20px;
+        }
         .btn-giant { font-size: 1.7rem; padding: 26px 80px; border-radius: 14px; box-shadow: 0 0 25px rgba(76, 175, 80, 0.35); }
 
         .side-col { position: sticky; top: 20px; }
@@ -397,8 +402,8 @@
     <!-- ===================== VISTA: TURNO ===================== -->
     <section id="viewTurno">
 
-        <!-- Sin turno: solo el botón -->
-        <div id="idleCard" class="card idle-card">
+        <!-- Sin turno: solo el botón flotante -->
+        <div id="idleCard" class="idle-card">
             <button class="btn btn-ingreso btn-giant" onclick="registrarIngreso()">▶ Marcar Ingreso</button>
         </div>
 
