@@ -347,6 +347,35 @@
         .time-adjust summary { cursor: pointer; }
         .time-row { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 12px; }
         .total-section { position: sticky; top: 20px; }
+
+        /* ---------- Rediseño: menú superior, inicio, cronómetro y pausa ---------- */
+        .topbar { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; }
+        .nav-btn { background: var(--card-bg); backdrop-filter: blur(12px); color: var(--text-color); border: 1px solid var(--border-color); padding: 10px 26px; border-radius: 999px; font-weight: bold; font-size: 0.95rem; cursor: pointer; transition: all 0.2s; }
+        .nav-btn:hover { border-color: var(--accent-color); color: var(--accent-color); }
+        .nav-btn.active { background: var(--accent-color); color: #121212; border-color: var(--accent-color); }
+
+        .idle-card { text-align: center; padding: 70px 20px; }
+        .btn-giant { font-size: 1.7rem; padding: 26px 80px; border-radius: 14px; box-shadow: 0 0 25px rgba(76, 175, 80, 0.35); }
+
+        .side-col { position: sticky; top: 20px; }
+        .timer-card { text-align: center; border: 2px solid var(--teal-color); transition: border-color 0.3s; }
+        .timer-card.paused { border-color: #ffb74d; }
+        .timer { font-size: 2.7rem; font-weight: bold; color: #fff; margin: 10px 0 4px; font-variant-numeric: tabular-nums; text-shadow: 0 0 12px rgba(3, 218, 198, 0.45); }
+        .timer-card.paused .timer { color: #ffb74d; text-shadow: 0 0 12px rgba(255, 183, 77, 0.45); }
+        .timer-sub { font-size: 0.85rem; color: #aaa; margin-bottom: 10px; }
+        .pause-badge { display: inline-block; font-size: 0.8rem; font-weight: bold; color: #121212; background: #ffb74d; padding: 3px 12px; border-radius: 999px; margin-bottom: 10px; }
+        .timer-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .timer-buttons .btn { flex: 1; min-width: 130px; padding: 12px 10px; font-size: 1rem; }
+        .btn-pause { background-color: #f9a825; color: #121212; }
+        .btn-pause:hover { background-color: #ffca28; }
+        .btn-pause.resume { background-color: #388e3c; color: #fff; }
+        .btn-pause.resume:hover { background-color: #4caf50; }
+
+        .pause-note { font-size: 0.72rem; color: #ffb74d; display: block; }
+        @media (max-width: 850px) {
+            .side-col { position: static; order: -1; }
+            .btn-giant { padding: 22px 40px; font-size: 1.4rem; }
+        }
     </style>
 </head>
 <body>
@@ -356,33 +385,30 @@
     </video>
 
 <div class="container">
+
+    <!-- MENÚ SUPERIOR -->
+    <nav class="topbar">
+        <button class="nav-btn active" data-view="turno" onclick="showView('turno')">⏱ Turno</button>
+        <button class="nav-btn" data-view="historial" onclick="showView('historial')">📋 Historial</button>
+    </nav>
+
     <h1>PRECIOS AFTERLIFE Y CONTROL DE HORAS</h1>
 
-    <!-- FICHAJE -->
-    <div class="card fichaje-card">
-        <h2>Fichaje de Turno</h2>
-        <div id="shiftStatus" class="shift-status"></div>
-        <div class="fichaje-buttons">
-            <button class="btn btn-ingreso btn-big" id="btnIngreso" onclick="registrarIngreso()">▶ Marcar Ingreso</button>
-            <button class="btn btn-egreso btn-big hidden" id="btnEgreso" onclick="registrarEgreso()">■ Marcar Egreso</button>
-        </div>
-        <details class="time-adjust">
-            <summary>Cambiar la hora manualmente</summary>
-            <div class="time-row">
-                <label>Hora:</label>
-                <input type="time" id="shiftTimeInput">
-                <button class="btn btn-small" onclick="forceTimeNow()">⏱ Hora Actual</button>
-            </div>
-        </details>
-    </div>
+    <!-- ===================== VISTA: TURNO ===================== -->
+    <section id="viewTurno">
 
-    <!-- CALCULADORA: solo visible durante el turno -->
-    <div id="pricesSection" class="hidden">
-        <div class="top-section-grid">
-            <div class="card">
-                <h2>Calculadora de Cobro</h2>
-                <p style="font-size: 0.85rem; text-align: center; margin-bottom: 12px;">Selecciona la cantidad de ítems:</p>
-                <table>
+        <!-- Sin turno: solo el botón -->
+        <div id="idleCard" class="card idle-card">
+            <button class="btn btn-ingreso btn-giant" onclick="registrarIngreso()">▶ Marcar Ingreso</button>
+        </div>
+
+        <!-- Con turno: precios + tiempo en servicio al costado -->
+        <div id="activeArea" class="hidden">
+            <div class="top-section-grid">
+                <div class="card">
+                    <h2>Calculadora de Cobro</h2>
+                    <p style="font-size: 0.85rem; text-align: center; margin-bottom: 12px;">Selecciona la cantidad de ítems:</p>
+                    <table>
                 <tr><th>Ítem</th><th>Precio</th><th>Cant.</th></tr>
                 <tr><td>Rep. Básica</td><td>$150</td><td><input type="number" class="item-calc" data-price="150" value="0" min="0"></td></tr>
                 <tr><td>Rep. Full</td><td>$1000</td><td><input type="number" class="item-calc" data-price="1000" value="0" min="0"></td></tr>
@@ -397,20 +423,40 @@
                 <tr><td>Puerta / Capot / Baúl / Neum.</td><td>$30</td><td><input type="number" class="item-calc" data-price="30" value="0" min="0"></td></tr>
                 <tr><td>Piezas Separadas</td><td>$300</td><td><input type="number" class="item-calc" data-price="300" value="0" min="0"></td></tr>
             </table>
-            </div>
+                </div>
 
-            <div class="card total-section">
-                <h3>Total a Transferir / Cobrar</h3>
-                <div class="total-amount" id="totalDisplay">$0</div>
-                <button class="btn" onclick="resetForm()">Reiniciar Calculadora</button>
+                <div class="side-col">
+                    <div class="card timer-card" id="timerCard">
+                        <h3>Tiempo en servicio</h3>
+                        <div class="timer" id="timerDisplay">00:00:00</div>
+                        <div class="pause-badge hidden" id="pauseBadge">⏸ EN PAUSA</div>
+                        <div class="timer-sub" id="timerSub">Ingreso: --:--</div>
+                        <div class="timer-buttons">
+                            <button class="btn btn-pause" id="btnPause" onclick="togglePause()">⏸ Pausar</button>
+                            <button class="btn btn-egreso" id="btnEgreso" onclick="registrarEgreso()">■ Marcar Egreso</button>
+                        </div>
+                    </div>
+
+                    <div class="card total-section">
+                        <h3>Total a Transferir / Cobrar</h3>
+                        <div class="total-amount" id="totalDisplay">$0</div>
+                        <button class="btn" onclick="resetForm()">Reiniciar Calculadora</button>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
 
-    <!-- PROGRESO -->
-    <div class="card">
-        <h2>Progreso de Horas</h2>
-        <div class="progress-grid">
+        <div class="note">
+            (Todo lo que no sea tuning lo cobran a su cuenta, o sea les transfieren los clientes)
+        </div>
+    </section>
+
+    <!-- ===================== VISTA: HISTORIAL ===================== -->
+    <section id="viewHistorial" class="hidden">
+
+        <div class="card">
+            <h2>Progreso de Horas</h2>
+            <div class="progress-grid">
                 <div class="progress-circle-container">
                     <div class="progress-circle-title">Hoy</div>
                     <div class="circle-wrapper">
@@ -438,58 +484,41 @@
                         </div>
                     </div>
                 </div>
-
-                <div class="progress-circle-container">
-                    <div class="progress-circle-title">Mes</div>
-                    <div class="circle-wrapper">
-                        <svg class="circle-svg">
-                            <circle class="circle-bg" cx="45" cy="45" r="40"></circle>
-                            <circle class="circle-bar" id="circleMonth" cx="45" cy="45" r="40"></circle>
-                        </svg>
-                        <div class="circle-text">
-                            <div class="main-val" id="textMonthHHMM">00:00</div>
-                            <div class="sub-val" id="textMonthDec">0.00h</div>
-                        </div>
-                    </div>
-                </div>
             </div>
 
             <div style="text-align: center; margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 12px;">
                 <div style="font-size: 0.95rem; margin-bottom: 5px;">Formato Trabajo (Decimal): <strong id="decimalTotalDisplay" style="color: var(--teal-color);">0.00 horas</strong></div>
-                <div style="font-size: 0.85rem; color: #ff8b9e; margin-bottom: 12px;" id="remainingWeekDisplay">Faltan para la meta semanal (6h): 6.00 hrs (06:00)</div>
+                <div style="font-size: 0.85rem; color: #ff8b9e; margin-bottom: 6px;" id="remainingWeekDisplay"></div>
+                <div style="font-size: 0.8rem; color: var(--teal-color); margin-bottom: 12px;" id="activeInTotalsNote"></div>
                 <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
-                    <button class="btn" style="font-size: 0.8rem; padding: 5px 12px;" onclick="promptEditWeekHours()">✎ Fijar Total Semanal</button>
-                    <button class="btn btn-danger" style="font-size: 0.8rem; padding: 5px 12px;" onclick="resetManualWeekMinutes()">Limpiar Horas Manuales</button>
+                    <button class="btn" style="font-size: 0.85rem; padding: 7px 14px;" onclick="promptEditWeekHours()">✎ Corregir total de la semana</button>
+                    <button class="btn btn-danger" style="font-size: 0.85rem; padding: 7px 14px;" onclick="resetManualWeekMinutes()">Quitar corrección</button>
                 </div>
             </div>
         </div>
 
-    <!-- HISTORIAL DE TURNOS -->
-    <div class="card" style="margin-top: 20px;">
-        <h2>Historial de Turnos</h2>
-        <div style="text-align:center; margin-bottom: 12px;">
-            <button class="btn btn-small" onclick="openShiftEditor(-1)">＋ Agregar turno manual</button>
+        <div class="card">
+            <h2>Historial de Turnos</h2>
+            <div style="text-align:center; margin-bottom: 12px;">
+                <button class="btn btn-small" onclick="openShiftEditor(-1)">＋ Agregar turno manual</button>
+            </div>
+            <table id="historyTable">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Ingres. / Egres.</th>
+                        <th>Total (hh:mm)</th>
+                        <th>Decimal</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+            </table>
         </div>
-        <table id="historyTable">
-            <thead>
-                <tr>
-                    <th>Fecha</th>
-                    <th>Ingres. / Egres.</th>
-                    <th>Total (hh:mm)</th>
-                    <th>Decimal</th>
-                    <th>Acción</th>
-                </tr>
-            </thead>
-            <tbody id="historyTableBody">
-            </tbody>
-        </table>
-    </div>
-
-    <div class="note">
-        (Todo lo que no sea tuning lo cobran a su cuenta, o sea les transfieren los clientes)
-    </div>
+    </section>
 </div>
 
+<!-- Editor de turnos -->
 <div class="modal-overlay" id="shiftEditModal">
     <div class="modal-card">
         <div class="modal-title" id="editTitle">Editar turno</div>
@@ -500,8 +529,10 @@
             <input type="time" id="editStart">
             <label for="editEnd">Egreso</label>
             <input type="time" id="editEnd">
+            <label for="editPause">Pausas (min)</label>
+            <input type="number" id="editPause" min="0" value="0">
         </div>
-        <div style="font-size:0.75rem; color:#888; margin-bottom:8px;">Si el egreso es menor que el ingreso, se cuenta como que pasó la medianoche.</div>
+        <div style="font-size:0.75rem; color:#888; margin-bottom:8px;">Si el egreso es menor que el ingreso, se cuenta como que pasó la medianoche. Las pausas se descuentan del total.</div>
         <div class="edit-error" id="editError"></div>
         <div class="modal-buttons">
             <button class="btn" onclick="saveShiftEditor()">Guardar</button>
@@ -510,238 +541,128 @@
     </div>
 </div>
 
+<!-- Aviso / confirmación -->
 <div class="modal-overlay" id="customModal">
     <div class="modal-card">
         <div class="modal-title" id="modalTitle">Atención</div>
         <div class="modal-body" id="modalBody">Mensaje...</div>
         <div id="modalInputContainer" style="display: none;">
-            <input type="number" step="0.01" class="modal-input" id="modalInput" placeholder="Ej: 2.75">
+            <input type="text" inputmode="decimal" class="modal-input" id="modalInput" placeholder="Ej: 4.41 o 4:25">
         </div>
-        <div class="modal-buttons" id="modalButtons" style="margin-top: 15px;">
-            <button class="btn" id="modalPrimaryBtn">Aceptar</button>
-        </div>
+        <div class="modal-buttons" id="modalButtons" style="margin-top: 15px;"></div>
     </div>
 </div>
 
 <script>
+    // ================= Claves guardadas (las mismas de siempre: no se pierde nada) =================
+    const LS = {
+        shifts: 'afterlife_shifts_list',
+        manual: 'afterlife_manual_week',
+        start:  'afterlife_active_shift_start',
+        pause:  'afterlife_pause',
+        calc:   'afterlife_calc_values'
+    };
+    const WEEK_GOAL_MIN = 6 * 60; // meta semanal: 6 horas
+    const DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+    const pad2 = n => String(n).padStart(2, '0');
+    const hhmm = min => { const m = Math.max(0, Math.round(min)); return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); };
+    const fmtHMS = ms => {
+        const t = Math.max(0, Math.floor(ms / 1000));
+        return pad2(Math.floor(t / 3600)) + ':' + pad2(Math.floor((t % 3600) / 60)) + ':' + pad2(t % 60);
+    };
+
+    function loadJSON(key, fallback) {
+        try { const v = JSON.parse(localStorage.getItem(key)); return (v === null || v === undefined) ? fallback : v; }
+        catch (e) { return fallback; }
+    }
+    const getShifts = () => loadJSON(LS.shifts, []);
+    const saveShifts = list => localStorage.setItem(LS.shifts, JSON.stringify(list));
+
+    // ================= Sonido de click =================
+    const SOUND_SOURCES = [
+        'mixkit-fast-double-click-on-mouse-275.wav',
+        'https://raw.githubusercontent.com/yxnnex/afterlife/main/mixkit-fast-double-click-on-mouse-275.wav'
+    ];
+    let soundIdx = 0;
+    const clickAudio = new Audio();
+    clickAudio.preload = 'auto';
+    clickAudio.addEventListener('error', () => {
+        if (soundIdx < SOUND_SOURCES.length - 1) { soundIdx++; clickAudio.src = SOUND_SOURCES[soundIdx]; }
+    });
+    clickAudio.src = SOUND_SOURCES[0];
+
+    function playClick() {
+        try {
+            const a = clickAudio.cloneNode();
+            a.volume = 0.6;
+            const p = a.play();
+            if (p && p.catch) p.catch(() => {});
+        } catch (e) {}
+    }
+    // Suena en todos los botones y opciones de menú de la página
+    document.addEventListener('click', e => {
+        if (e.target.closest('button, .nav-btn, summary')) playClick();
+    }, true);
+
+    // ================= Calculadora =================
     const inputs = document.querySelectorAll('.item-calc');
     const totalDisplay = document.getElementById('totalDisplay');
 
     function calculateTotal() {
         let total = 0;
         inputs.forEach(input => {
-            const price = parseFloat(input.dataset.price) || 0;
-            const quantity = parseInt(input.value) || 0;
-            total += price * quantity;
+            total += (parseFloat(input.dataset.price) || 0) * (parseInt(input.value) || 0);
         });
         totalDisplay.textContent = '$' + total.toLocaleString();
-        saveCalc();
+        try { localStorage.setItem(LS.calc, JSON.stringify([...inputs].map(i => i.value))); } catch (e) {}
     }
-
-    function saveCalc() {
-        try { localStorage.setItem('afterlife_calc_values', JSON.stringify([...inputs].map(i => i.value))); } catch (e) {}
-    }
-
     function restoreCalc() {
-        try {
-            const v = JSON.parse(localStorage.getItem('afterlife_calc_values') || '[]');
-            inputs.forEach((inp, i) => { if (v[i] !== undefined) inp.value = v[i]; });
-        } catch (e) {}
+        const v = loadJSON(LS.calc, []);
+        inputs.forEach((inp, i) => { if (v[i] !== undefined) inp.value = v[i]; });
         calculateTotal();
     }
-
-    inputs.forEach(input => input.addEventListener('focus', () => input.select()));
-
-    const WEEK_GOAL_MIN = 6 * 60; // meta semanal: 6 horas
-
-    inputs.forEach(input => {
-        input.addEventListener('input', calculateTotal);
-    });
-
     function resetForm() {
         inputs.forEach(input => input.value = 0);
         calculateTotal();
     }
+    inputs.forEach(input => {
+        input.addEventListener('input', calculateTotal);
+        input.addEventListener('focus', () => input.select());
+    });
 
-    function showModal({ title, body, showInput = false, defaultValue = '', onAccept }) {
+    // ================= Avisos / confirmaciones =================
+    function showModal({ title, body, showInput = false, defaultValue = '', confirm = false, acceptText = 'Aceptar', onAccept }) {
         const overlay = document.getElementById('customModal');
-        const titleEl = document.getElementById('modalTitle');
-        const bodyEl = document.getElementById('modalBody');
-        const inputContainer = document.getElementById('modalInputContainer');
         const inputEl = document.getElementById('modalInput');
         const buttonsEl = document.getElementById('modalButtons');
 
-        titleEl.textContent = title || 'Aviso';
-        bodyEl.innerHTML = body || '';
-
-        if (showInput) {
-            inputContainer.style.display = 'block';
-            inputEl.value = defaultValue;
-        } else {
-            inputContainer.style.display = 'none';
-        }
+        document.getElementById('modalTitle').textContent = title || 'Aviso';
+        document.getElementById('modalBody').innerHTML = body || '';
+        document.getElementById('modalInputContainer').style.display = showInput ? 'block' : 'none';
+        if (showInput) inputEl.value = defaultValue;
 
         buttonsEl.innerHTML = '';
         const acceptBtn = document.createElement('button');
         acceptBtn.className = 'btn';
-        acceptBtn.textContent = 'Aceptar';
+        acceptBtn.textContent = acceptText;
         acceptBtn.onclick = () => {
             overlay.classList.remove('active');
-            if (onAccept) {
-                const val = showInput ? inputEl.value : true;
-                onAccept(val);
-            }
+            if (onAccept) onAccept(showInput ? inputEl.value : true);
         };
-
         buttonsEl.appendChild(acceptBtn);
 
-        if (showInput) {
+        if (showInput || confirm) {
             const cancelBtn = document.createElement('button');
             cancelBtn.className = 'btn btn-danger';
             cancelBtn.textContent = 'Cancelar';
             cancelBtn.onclick = () => overlay.classList.remove('active');
             buttonsEl.appendChild(cancelBtn);
         }
-
         overlay.classList.add('active');
     }
 
-    const shiftTimeInput = document.getElementById('shiftTimeInput');
-    const shiftStatus = document.getElementById('shiftStatus');
-    let userHasManuallyEditedTime = false;
-
-    shiftTimeInput.addEventListener('input', () => {
-        userHasManuallyEditedTime = true;
-    });
-
-    function forceTimeNow() {
-        const now = new Date();
-        shiftTimeInput.value = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-        userHasManuallyEditedTime = false;
-    }
-
-    setInterval(() => {
-        if (!userHasManuallyEditedTime) {
-            forceTimeNow();
-        }
-    }, 1000);
-
-    let activeShiftStart = localStorage.getItem('afterlife_active_shift_start') || null;
-
-    function updateShiftStatusDisplay() {
-        const active = !!activeShiftStart;
-        document.getElementById('pricesSection').classList.toggle('hidden', !active);
-        document.getElementById('btnIngreso').classList.toggle('hidden', active);
-        document.getElementById('btnEgreso').classList.toggle('hidden', !active);
-
-        if (active) {
-            const startDate = new Date(parseInt(activeShiftStart));
-            const startFormatted = String(startDate.getHours()).padStart(2, '0') + ':' + String(startDate.getMinutes()).padStart(2, '0');
-            shiftStatus.textContent = `🟢 Turno en curso | Ingreso: ${startFormatted}`;
-        } else {
-            shiftStatus.textContent = `Sin turno activo. Marca Ingreso para comenzar.`;
-        }
-    }
-
-    function registrarIngreso() {
-        if (activeShiftStart) {
-            showModal({ title: "Aviso", body: "Ya tienes un turno activo. Marca 'Egreso' para finalizarlo primero." });
-            return;
-        }
-
-        let timeVal = shiftTimeInput.value;
-        if (!timeVal) {
-            showModal({ title: "Atención", body: "Por favor selecciona una hora de ingreso." });
-            return;
-        }
-
-        let [h, m] = timeVal.split(':').map(Number);
-        let startDate = new Date();
-        startDate.setHours(h, m, 0, 0);
-
-        activeShiftStart = startDate.getTime();
-        localStorage.setItem('afterlife_active_shift_start', activeShiftStart);
-        userHasManuallyEditedTime = false;
-        resetForm();
-        updateShiftStatusDisplay();
-        renderAllData();
-    }
-
-    function registrarEgreso() {
-        if (!activeShiftStart) {
-            showModal({ title: "Aviso", body: "No tienes ningún turno activo. Marca 'Ingreso' para iniciar." });
-            return;
-        }
-
-        if (!userHasManuallyEditedTime) {
-            forceTimeNow();
-        }
-
-        let timeVal = shiftTimeInput.value;
-        let [h, m] = timeVal.split(':').map(Number);
-        let endDate = new Date();
-        endDate.setHours(h, m, 0, 0);
-
-        let startTimestamp = parseInt(activeShiftStart);
-        let endTimestamp = endDate.getTime();
-
-        if (endTimestamp <= startTimestamp) {
-            endTimestamp = Date.now();
-            const now = new Date(endTimestamp);
-            timeVal = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-        }
-
-        let diffMs = endTimestamp - startTimestamp;
-        let diffMinutes = Math.round(diffMs / 60000);
-
-        let startDate = new Date(startTimestamp);
-        let startFormatted = String(startDate.getHours()).padStart(2, '0') + ':' + String(startDate.getMinutes()).padStart(2, '0');
-
-        let shiftRecord = {
-            date: startDate.toLocaleDateString(),
-            timestamp: startDate.getTime(),
-            startTime: startFormatted,
-            endTime: timeVal,
-            durationMinutes: diffMinutes
-        };
-
-        let shifts = JSON.parse(localStorage.getItem('afterlife_shifts_list')) || [];
-        shifts.unshift(shiftRecord);
-        localStorage.setItem('afterlife_shifts_list', JSON.stringify(shifts));
-
-        localStorage.removeItem('afterlife_active_shift_start');
-        activeShiftStart = null;
-        userHasManuallyEditedTime = false;
-        updateShiftStatusDisplay();
-
-        let hrs = Math.floor(diffMinutes / 60);
-        let mins = diffMinutes % 60;
-        let decHrs = (diffMinutes / 60).toFixed(2);
-
-        resetForm();
-        renderAllData();
-
-        const weekMin = getWeekMinutes();
-        const faltan = WEEK_GOAL_MIN - weekMin;
-        const weekLine = faltan > 0
-            ? `Llevas <strong>${(weekMin / 60).toFixed(2)}h</strong> esta semana. Faltan <strong>${(faltan / 60).toFixed(2)}h</strong> para las 6h.`
-            : `Llevas <strong>${(weekMin / 60).toFixed(2)}h</strong> esta semana. ¡Meta de 6h cumplida! 🎉`;
-        showModal({
-            title: "Turno Guardado",
-            body: `Tiempo de este turno: <strong>${hrs}h ${mins}m (${decHrs} hrs)</strong><br><br>${weekLine}`
-        });
-    }
-
-    function setCircleProgress(elementId, percent) {
-        const circle = document.getElementById(elementId);
-        if (!circle) return;
-        const radius = 40;
-        const circumference = 2 * Math.PI * radius;
-        const p = Math.min(Math.max(percent, 0), 100);
-        const offset = circumference - (p / 100) * circumference;
-        circle.style.strokeDashoffset = offset;
-    }
-
+    // ================= Fechas =================
     function getStartOfWeek(date) {
         const d = new Date(date);
         const day = d.getDay();
@@ -750,49 +671,277 @@
         monday.setHours(0, 0, 0, 0);
         return monday.getTime();
     }
+    function getStartOfDay(date) {
+        const d = new Date(date);
+        d.setHours(0, 0, 0, 0);
+        return d.getTime();
+    }
+    function parseDateString(dateStr) {
+        const parts = String(dateStr).split('/');
+        if (parts.length === 3) return new Date(parts[2], parts[1] - 1, parts[0]).getTime();
+        return Date.now();
+    }
+    const shiftTime = sh => sh.timestamp || parseDateString(sh.date);
 
-    // Las horas manuales solo valen para la semana en que se cargaron (se resetean el lunes)
-    function getManualWeekMinutes() {
-        try {
-            const d = JSON.parse(localStorage.getItem('afterlife_manual_week') || 'null');
-            if (d && d.week === getStartOfWeek(new Date())) return d.minutes || 0;
-        } catch (e) {}
-        return 0;
+    // ================= Turno activo + pausa =================
+    let activeStart = parseInt(localStorage.getItem(LS.start)) || null;
+    let pause = loadJSON(LS.pause, { total: 0, since: null });
+    if (!pause || typeof pause !== 'object') pause = { total: 0, since: null };
+
+    function savePause() { localStorage.setItem(LS.pause, JSON.stringify(pause)); }
+    function pausedMs(now = Date.now()) {
+        return (pause.total || 0) + (pause.since ? Math.max(0, now - pause.since) : 0);
+    }
+    function workedMs(now = Date.now()) {
+        return activeStart ? Math.max(0, now - activeStart - pausedMs(now)) : 0;
     }
 
+    function registrarIngreso() {
+        if (activeStart) return;
+        activeStart = Date.now();
+        localStorage.setItem(LS.start, String(activeStart));
+        pause = { total: 0, since: null };
+        savePause();
+        resetForm();
+        renderTurno();
+        renderProgress();
+    }
+
+    function togglePause() {
+        if (!activeStart) return;
+        const now = Date.now();
+        if (pause.since) {
+            pause.total = (pause.total || 0) + (now - pause.since);
+            pause.since = null;
+        } else {
+            pause.since = now;
+        }
+        savePause();
+        renderTimer();
+    }
+
+    function registrarEgreso() {
+        if (!activeStart) return;
+        const mins = Math.round(workedMs() / 60000);
+        showModal({
+            title: '¿Marcar egreso?',
+            body: `Llevas <strong>${hhmm(mins)}</strong> en servicio.`,
+            confirm: true,
+            acceptText: 'Marcar egreso',
+            onAccept: finishShift
+        });
+    }
+
+    function finishShift() {
+        if (!activeStart) return;
+        const now = Date.now();
+        if (pause.since) {
+            pause.total = (pause.total || 0) + (now - pause.since);
+            pause.since = null;
+        }
+        const mins = Math.round(Math.max(0, now - activeStart - pause.total) / 60000);
+        const pausedMin = Math.round((pause.total || 0) / 60000);
+        const s = new Date(activeStart);
+        const e = new Date(now);
+
+        const record = {
+            date: s.toLocaleDateString(),
+            timestamp: activeStart,
+            startTime: pad2(s.getHours()) + ':' + pad2(s.getMinutes()),
+            endTime: pad2(e.getHours()) + ':' + pad2(e.getMinutes()),
+            durationMinutes: mins,
+            pausedMinutes: pausedMin
+        };
+
+        localStorage.removeItem(LS.start);
+        localStorage.removeItem(LS.pause);
+        activeStart = null;
+        pause = { total: 0, since: null };
+        resetForm();
+
+        if (mins < 1) {
+            renderTurno(); renderProgress();
+            showModal({ title: 'Turno no guardado', body: 'El turno duró menos de 1 minuto, así que no se guardó.' });
+            return;
+        }
+
+        const shifts = getShifts();
+        shifts.unshift(record);
+        saveShifts(shifts);
+
+        renderTurno();
+        renderHistory();
+        renderProgress();
+
+        const weekMin = getWeekMinutes();
+        const faltan = WEEK_GOAL_MIN - weekMin;
+        const weekLine = faltan > 0
+            ? `Llevas <strong>${(weekMin / 60).toFixed(2)}h</strong> esta semana. Faltan <strong>${(faltan / 60).toFixed(2)}h</strong> para las 6h.`
+            : `Llevas <strong>${(weekMin / 60).toFixed(2)}h</strong> esta semana. ¡Meta de 6h cumplida! 🎉`;
+        const pauseLine = pausedMin > 0 ? `<br><span style="color:#ffb74d;">(se descontaron ${pausedMin} min de pausa)</span>` : '';
+        showModal({
+            title: 'Turno Guardado',
+            body: `Tiempo de este turno: <strong>${hhmm(mins)} (${(mins / 60).toFixed(2)} hrs)</strong>${pauseLine}<br><br>${weekLine}`
+        });
+    }
+
+    // ================= Vista: Turno =================
+    function renderTurno() {
+        const active = !!activeStart;
+        document.getElementById('idleCard').classList.toggle('hidden', active);
+        document.getElementById('activeArea').classList.toggle('hidden', !active);
+        renderTimer();
+    }
+
+    function renderTimer() {
+        if (!activeStart) return;
+        const now = Date.now();
+        const paused = !!pause.since;
+        document.getElementById('timerDisplay').textContent = fmtHMS(workedMs(now));
+        document.getElementById('timerCard').classList.toggle('paused', paused);
+        document.getElementById('pauseBadge').classList.toggle('hidden', !paused);
+
+        const btn = document.getElementById('btnPause');
+        btn.textContent = paused ? '▶ Reanudar' : '⏸ Pausar';
+        btn.classList.toggle('resume', paused);
+
+        const s = new Date(activeStart);
+        const totalPause = Math.floor(pausedMs(now) / 60000);
+        document.getElementById('timerSub').textContent =
+            'Ingreso: ' + pad2(s.getHours()) + ':' + pad2(s.getMinutes()) + (totalPause > 0 ? ` · Pausas: ${totalPause} min` : '');
+    }
+
+    // ================= Horas de la semana =================
+    function getManualWeekMinutes() {
+        const d = loadJSON(LS.manual, null);
+        if (d && d.week === getStartOfWeek(new Date())) return d.minutes || 0;
+        return 0; // la corrección solo vale para la semana en que se hizo (se resetea el lunes)
+    }
+
+    function activeWorkedMin() {
+        return activeStart ? Math.round(workedMs() / 60000) : 0;
+    }
+
+    // Total de la semana actual: turnos guardados + turno en curso + corrección manual
     function getWeekMinutes() {
-        const shifts = JSON.parse(localStorage.getItem('afterlife_shifts_list')) || [];
         const startOfWeekMs = getStartOfWeek(new Date());
         let total = getManualWeekMinutes();
-        shifts.forEach(sh => {
-            const t = sh.timestamp || parseDateString(sh.date);
-            if (t >= startOfWeekMs) total += sh.durationMinutes;
-        });
+        getShifts().forEach(sh => { if (shiftTime(sh) >= startOfWeekMs) total += sh.durationMinutes; });
+        if (activeStart && activeStart >= startOfWeekMs) total += activeWorkedMin();
         return total;
     }
 
-    function getStartOfMonth(date) {
-        const d = new Date(date);
-        return new Date(d.getFullYear(), d.getMonth(), 1, 0, 0, 0, 0).getTime();
+    function getTodayMinutes() {
+        const startOfToday = getStartOfDay(new Date());
+        let total = 0;
+        getShifts().forEach(sh => { if (shiftTime(sh) >= startOfToday) total += sh.durationMinutes; });
+        if (activeStart && activeStart >= startOfToday) total += activeWorkedMin();
+        return total;
     }
 
-    function parseDateString(dateStr) {
-        const parts = dateStr.split('/');
-        if (parts.length === 3) {
-            return new Date(parts[2], parts[1] - 1, parts[0]).getTime();
+    function setCircleProgress(elementId, percent) {
+        const circle = document.getElementById(elementId);
+        if (!circle) return;
+        const circumference = 2 * Math.PI * 40;
+        const p = Math.min(Math.max(percent, 0), 100);
+        circle.style.strokeDashoffset = circumference - (p / 100) * circumference;
+    }
+
+    function renderProgress() {
+        const week = Math.max(0, getWeekMinutes());
+        const today = getTodayMinutes();
+
+        document.getElementById('textTodayHHMM').textContent = hhmm(today);
+        document.getElementById('textTodayDec').textContent = (today / 60).toFixed(2) + 'h';
+        setCircleProgress('circleToday', (today / WEEK_GOAL_MIN) * 100);
+
+        document.getElementById('textWeekHHMM').textContent = hhmm(week);
+        document.getElementById('textWeekDec').textContent = (week / 60).toFixed(2) + 'h / 6h';
+        setCircleProgress('circleWeek', (week / WEEK_GOAL_MIN) * 100);
+
+        document.getElementById('decimalTotalDisplay').textContent = (week / 60).toFixed(2) + ' horas';
+
+        const remaining = WEEK_GOAL_MIN - week;
+        const remEl = document.getElementById('remainingWeekDisplay');
+        if (remaining > 0) {
+            remEl.style.color = '#ff8b9e';
+            remEl.textContent = `Faltan para la meta semanal (6h): ${(remaining / 60).toFixed(2)} hrs (${hhmm(remaining)})`;
+        } else {
+            remEl.style.color = 'var(--teal-color)';
+            remEl.textContent = '¡Meta semanal de 6 horas completada! 🎉';
         }
-        return Date.now();
+
+        document.getElementById('activeInTotalsNote').textContent =
+            activeStart ? '🟢 Tu turno en curso ya está sumado en estos totales.' : '';
     }
 
-    // Historial separado por semana (lunes a domingo), con horas de cada día
-    function renderHistoryGrouped(shifts, tbody) {
-        const DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-        const fmt = d => d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
-        const currentWeek = getStartOfWeek(new Date());
-        const manual = getManualWeekMinutes();
+    // Acepta "4.41", "4,41" o "4:25"
+    function parseHoursInput(str) {
+        str = String(str).trim().replace(',', '.');
+        if (!str) return null;
+        if (str.includes(':')) {
+            const [h, m] = str.split(':');
+            const hh = parseInt(h), mm = parseInt(m);
+            if (isNaN(hh) || isNaN(mm) || hh < 0 || mm < 0 || mm > 59) return null;
+            return hh * 60 + mm;
+        }
+        const v = parseFloat(str);
+        if (isNaN(v) || v < 0) return null;
+        return Math.round(v * 60);
+    }
 
+    // Corregir el total acumulado de la semana: se ajusta la diferencia automáticamente
+    function promptEditWeekHours() {
+        showModal({
+            title: 'Corregir total de la semana',
+            body: 'Escribe cuántas horas llevas <strong>de verdad</strong> esta semana (ej: <strong>4.41</strong> o <strong>4:25</strong>). La diferencia con tus turnos se ajusta sola.',
+            showInput: true,
+            defaultValue: (Math.max(0, getWeekMinutes()) / 60).toFixed(2),
+            acceptText: 'Guardar',
+            onAccept: (val) => {
+                const target = parseHoursInput(val);
+                if (target === null) {
+                    showModal({ title: 'Valor no válido', body: 'Escribe las horas así: <strong>4.41</strong> o <strong>4:25</strong>.' });
+                    return;
+                }
+                const sinCorreccion = getWeekMinutes() - getManualWeekMinutes();
+                localStorage.setItem(LS.manual, JSON.stringify({ week: getStartOfWeek(new Date()), minutes: target - sinCorreccion }));
+                renderHistory();
+                renderProgress();
+            }
+        });
+    }
+
+    function resetManualWeekMinutes() {
+        showModal({
+            title: 'Quitar corrección',
+            body: 'Se va a quitar la corrección manual y la semana volverá a sumar solo los turnos registrados.',
+            confirm: true,
+            acceptText: 'Quitar',
+            onAccept: () => {
+                localStorage.removeItem(LS.manual);
+                renderHistory();
+                renderProgress();
+            }
+        });
+    }
+
+    // ================= Vista: Historial (separado por semana) =================
+    function renderHistory() {
+        const tbody = document.getElementById('historyTableBody');
+        tbody.innerHTML = '';
+        const shifts = getShifts();
+        const manual = getManualWeekMinutes();
+        const currentWeek = getStartOfWeek(new Date());
+
+        if (!shifts.length && manual === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#999;">No hay turnos registrados</td></tr>';
+            return;
+        }
+
+        const fmt = d => d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
         const items = shifts
-            .map((sh, index) => ({ sh, index, t: sh.timestamp || parseDateString(sh.date) }))
+            .map((sh, index) => ({ sh, index, t: shiftTime(sh) }))
             .sort((a, b) => b.t - a.t);
 
         const groups = new Map();
@@ -801,8 +950,9 @@
             if (!groups.has(w)) groups.set(w, []);
             groups.get(w).push(it);
         });
+        if (manual !== 0 && !groups.has(currentWeek)) groups.set(currentWeek, []);
 
-        groups.forEach((list, weekStart) => {
+        [...groups.entries()].sort((a, b) => b[0] - a[0]).forEach(([weekStart, list]) => {
             const perDay = [0, 0, 0, 0, 0, 0, 0];
             let total = 0;
             list.forEach(it => {
@@ -813,14 +963,12 @@
             let note = '';
             if (weekStart === currentWeek && manual !== 0) {
                 total += manual;
-                note = `<div style="font-size:0.75rem; color:#aaa; margin-top:6px;">Incluye ajuste manual de ${manual > 0 ? '+' : ''}${(manual / 60).toFixed(2)}h</div>`;
+                note = `<div style="font-size:0.75rem; color:#aaa; margin-top:6px;">Incluye corrección manual de ${manual > 0 ? '+' : ''}${(manual / 60).toFixed(2)}h</div>`;
             }
 
             const ws = new Date(weekStart);
             const we = new Date(weekStart);
             we.setDate(we.getDate() + 6);
-            const th = Math.floor(Math.max(total, 0) / 60);
-            const tm = Math.max(total, 0) % 60;
 
             const chips = perDay.map((m, i) =>
                 `<span class="day-chip ${m > 0 ? 'has' : ''}"><b>${DAYS[i]}</b> ${m > 0 ? (m / 60).toFixed(2) + 'h' : '–'}</span>`
@@ -831,24 +979,20 @@
             hr.innerHTML = `<td colspan="5">
                 <div class="week-title">
                     <span>Semana del ${fmt(ws)} al ${fmt(we)}${weekStart === currentWeek ? ' (actual)' : ''}</span>
-                    <span class="week-total">${(total / 60).toFixed(2)}h (${String(th).padStart(2,'0')}:${String(tm).padStart(2,'0')}) / 6h${total >= WEEK_GOAL_MIN ? ' ✅' : ''}</span>
+                    <span class="week-total">${(Math.max(0, total) / 60).toFixed(2)}h (${hhmm(total)}) / 6h${total >= WEEK_GOAL_MIN ? ' ✅' : ''}</span>
                 </div>
                 <div class="day-chips">${chips}</div>${note}
             </td>`;
 
             list.forEach(({ sh, index }) => {
-                const decVal = (sh.durationMinutes / 60).toFixed(2);
-                const hrs = Math.floor(sh.durationMinutes / 60);
-                const mins = sh.durationMinutes % 60;
-                const timeHHMM = `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}`;
-                const dayName = DAYS[(new Date(sh.timestamp || parseDateString(sh.date)).getDay() + 6) % 7];
-
+                const dayName = DAYS[(new Date(shiftTime(sh)).getDay() + 6) % 7];
+                const pauseNote = sh.pausedMinutes > 0 ? `<span class="pause-note">⏸ ${sh.pausedMinutes} min de pausa</span>` : '';
                 const row = tbody.insertRow();
                 row.innerHTML = `
                     <td>${dayName} ${sh.date}</td>
-                    <td>${sh.startTime} - ${sh.endTime}</td>
-                    <td>${timeHHMM}</td>
-                    <td style="color: var(--teal-color); font-weight: bold;">${decVal}h</td>
+                    <td>${sh.startTime} - ${sh.endTime}${pauseNote}</td>
+                    <td>${hhmm(sh.durationMinutes)}</td>
+                    <td style="color: var(--teal-color); font-weight: bold;">${(sh.durationMinutes / 60).toFixed(2)}h</td>
                     <td><div class="row-actions">
                         <button class="btn" style="padding:2px 6px; font-size:0.75rem;" onclick="openShiftEditor(${index})">Editar</button>
                         <button class="btn btn-danger" style="padding:2px 6px; font-size:0.75rem;" onclick="deleteShift(${index})">Eliminar</button>
@@ -858,111 +1002,35 @@
         });
     }
 
-    function renderAllData() {
-        let shifts = JSON.parse(localStorage.getItem('afterlife_shifts_list')) || [];
-        let manualWeekMinutes = getManualWeekMinutes();
-
-        let totalWeekMinutes = manualWeekMinutes;
-        let totalTodayMinutes = 0;
-        let totalMonthMinutes = 0;
-
-        let tbody = document.getElementById('historyTableBody');
-        tbody.innerHTML = '';
-
-        if (shifts.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#888;">No hay turnos registrados</td></tr>`;
-        }
-
-        const now = new Date();
-        const todayStr = now.toLocaleDateString();
-        const startOfWeekMs = getStartOfWeek(now);
-        const startOfMonthMs = getStartOfMonth(now);
-
-        shifts.forEach((shift) => {
-            const shiftTime = shift.timestamp || parseDateString(shift.date);
-
-            if (shift.date === todayStr) {
-                totalTodayMinutes += shift.durationMinutes;
-            }
-            if (shiftTime >= startOfWeekMs) {
-                totalWeekMinutes += shift.durationMinutes;
-            }
-            if (shiftTime >= startOfMonthMs) {
-                totalMonthMinutes += shift.durationMinutes;
+    function deleteShift(index) {
+        showModal({
+            title: '¿Eliminar turno?',
+            body: 'Este turno se va a borrar del historial y de tus horas.',
+            confirm: true,
+            acceptText: 'Eliminar',
+            onAccept: () => {
+                const shifts = getShifts();
+                shifts.splice(index, 1);
+                saveShifts(shifts);
+                renderHistory();
+                renderProgress();
             }
         });
-
-        renderHistoryGrouped(shifts, tbody);
-
-        if (activeShiftStart) {
-            let activeDiffMinutes = Math.floor((Date.now() - parseInt(activeShiftStart)) / 60000);
-            if (activeDiffMinutes > 0) {
-                totalTodayMinutes += activeDiffMinutes;
-                totalWeekMinutes += activeDiffMinutes;
-                totalMonthMinutes += activeDiffMinutes;
-            }
-        }
-
-        let todayHrs = Math.floor(totalTodayMinutes / 60);
-        let todayMins = totalTodayMinutes % 60;
-        let todayDec = (totalTodayMinutes / 60).toFixed(2);
-        document.getElementById('textTodayHHMM').textContent = `${String(todayHrs).padStart(2,'0')}:${String(todayMins).padStart(2,'0')}`;
-        document.getElementById('textTodayDec').textContent = `${todayDec}h`;
-        setCircleProgress('circleToday', (totalTodayMinutes / WEEK_GOAL_MIN) * 100);
-
-        let weekHrs = Math.floor(totalWeekMinutes / 60);
-        let weekMins = totalWeekMinutes % 60;
-        let weekDec = (totalWeekMinutes / 60).toFixed(2);
-        document.getElementById('textWeekHHMM').textContent = `${String(weekHrs).padStart(2,'0')}:${String(weekMins).padStart(2,'0')}`;
-        document.getElementById('textWeekDec').textContent = `${weekDec}h / 6h`;
-        setCircleProgress('circleWeek', (totalWeekMinutes / WEEK_GOAL_MIN) * 100);
-
-        let monthHrs = Math.floor(totalMonthMinutes / 60);
-        let monthMins = totalMonthMinutes % 60;
-        let monthDec = (totalMonthMinutes / 60).toFixed(2);
-        document.getElementById('textMonthHHMM').textContent = `${String(monthHrs).padStart(2,'0')}:${String(monthMins).padStart(2,'0')}`;
-        document.getElementById('textMonthDec').textContent = `${monthDec}h`;
-        setCircleProgress('circleMonth', (totalMonthMinutes / (4 * WEEK_GOAL_MIN)) * 100);
-
-        document.getElementById('decimalTotalDisplay').textContent = `${weekDec} horas`;
-
-        let remainingMinutes = WEEK_GOAL_MIN - totalWeekMinutes;
-        if (remainingMinutes > 0) {
-            let remHrs = Math.floor(remainingMinutes / 60);
-            let remMins = remainingMinutes % 60;
-            let remDec = (remainingMinutes / 60).toFixed(2);
-            document.getElementById('remainingWeekDisplay').textContent = 
-                `Faltan para la meta semanal (6h): ${remDec} hrs (${String(remHrs).padStart(2,'0')}:${String(remMins).padStart(2,'0')})`;
-            document.getElementById('remainingWeekDisplay').style.color = '#ff8b9e';
-        } else {
-            document.getElementById('remainingWeekDisplay').textContent = `¡Meta semanal de 6 horas completada! 🎉`;
-            document.getElementById('remainingWeekDisplay').style.color = 'var(--teal-color)';
-        }
-    }
-
-    function deleteShift(index) {
-        let shifts = JSON.parse(localStorage.getItem('afterlife_shifts_list')) || [];
-        shifts.splice(index, 1);
-        localStorage.setItem('afterlife_shifts_list', JSON.stringify(shifts));
-        renderAllData();
     }
 
     // ---- Editor de turnos (editar uno existente o agregar uno manual) ----
     let editingIndex = -1;
 
-    function pad2(n) { return String(n).padStart(2, '0'); }
-
     function openShiftEditor(index) {
-        const shifts = JSON.parse(localStorage.getItem('afterlife_shifts_list')) || [];
+        const shifts = getShifts();
         editingIndex = index;
         document.getElementById('editError').textContent = '';
 
-        let d, st = '', en = '';
+        let d, st = '', en = '', pm = 0;
         if (index >= 0 && shifts[index]) {
             const sh = shifts[index];
-            d = new Date(sh.timestamp || parseDateString(sh.date));
-            st = sh.startTime;
-            en = sh.endTime;
+            d = new Date(shiftTime(sh));
+            st = sh.startTime; en = sh.endTime; pm = sh.pausedMinutes || 0;
             document.getElementById('editTitle').textContent = 'Editar turno';
         } else {
             editingIndex = -1;
@@ -973,6 +1041,7 @@
         document.getElementById('editDate').value = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
         document.getElementById('editStart').value = st;
         document.getElementById('editEnd').value = en;
+        document.getElementById('editPause').value = pm;
         document.getElementById('shiftEditModal').classList.add('active');
     }
 
@@ -985,22 +1054,20 @@
         const dateVal = document.getElementById('editDate').value;
         const st = document.getElementById('editStart').value;
         const en = document.getElementById('editEnd').value;
+        const pm = Math.max(0, parseInt(document.getElementById('editPause').value) || 0);
 
-        if (!dateVal || !st || !en) {
-            errorEl.textContent = 'Completa fecha, ingreso y egreso.';
-            return;
-        }
+        if (!dateVal || !st || !en) { errorEl.textContent = 'Completa fecha, ingreso y egreso.'; return; }
 
         const [y, mo, da] = dateVal.split('-').map(Number);
         const [sh, sm] = st.split(':').map(Number);
         const [eh, em] = en.split(':').map(Number);
 
-        let minutes = (eh * 60 + em) - (sh * 60 + sm);
-        if (minutes === 0) {
-            errorEl.textContent = 'El ingreso y el egreso no pueden ser iguales.';
-            return;
-        }
-        if (minutes < 0) minutes += 24 * 60; // pasó la medianoche
+        let span = (eh * 60 + em) - (sh * 60 + sm);
+        if (span === 0) { errorEl.textContent = 'El ingreso y el egreso no pueden ser iguales.'; return; }
+        if (span < 0) span += 24 * 60; // pasó la medianoche
+
+        const minutes = span - pm;
+        if (minutes <= 0) { errorEl.textContent = 'Las pausas no pueden ser mayores que el tiempo del turno.'; return; }
 
         const startDate = new Date(y, mo - 1, da, sh, sm, 0, 0);
         const record = {
@@ -1008,54 +1075,46 @@
             timestamp: startDate.getTime(),
             startTime: st,
             endTime: en,
-            durationMinutes: minutes
+            durationMinutes: minutes,
+            pausedMinutes: pm
         };
 
-        let shifts = JSON.parse(localStorage.getItem('afterlife_shifts_list')) || [];
-        if (editingIndex >= 0 && shifts[editingIndex]) {
-            shifts[editingIndex] = record;
-        } else {
-            shifts.push(record);
-        }
-        shifts.sort((a, b) => (b.timestamp || parseDateString(b.date)) - (a.timestamp || parseDateString(a.date)));
-        localStorage.setItem('afterlife_shifts_list', JSON.stringify(shifts));
+        const shifts = getShifts();
+        if (editingIndex >= 0 && shifts[editingIndex]) shifts[editingIndex] = record;
+        else shifts.push(record);
+        shifts.sort((a, b) => shiftTime(b) - shiftTime(a));
+        saveShifts(shifts);
 
         closeShiftEditor();
-        renderAllData();
+        renderHistory();
+        renderProgress();
     }
 
-    // ---- Fijar el total real de la semana (ajusta la diferencia automáticamente) ----
-    function promptEditWeekHours() {
-        const manual = getManualWeekMinutes();
-        const currentDec = (getWeekMinutes() / 60).toFixed(2);
-        showModal({
-            title: "Fijar total de la semana",
-            body: "Escribe el total <strong>real</strong> de horas de esta semana en decimal (ej: <strong>4.41</strong>). La diferencia con tus turnos se ajusta sola.",
-            showInput: true,
-            defaultValue: currentDec,
-            onAccept: (val) => {
-                const target = parseFloat(String(val).replace(',', '.'));
-                if (isNaN(target) || target < 0) return;
-                const shiftsOnly = getWeekMinutes() - manual;
-                const adjust = Math.round(target * 60) - shiftsOnly;
-                localStorage.setItem('afterlife_manual_week', JSON.stringify({ week: getStartOfWeek(new Date()), minutes: adjust }));
-                renderAllData();
-            }
-        });
+    // ================= Menú superior =================
+    let currentView = 'turno';
+    function showView(name) {
+        currentView = name;
+        document.getElementById('viewTurno').classList.toggle('hidden', name !== 'turno');
+        document.getElementById('viewHistorial').classList.toggle('hidden', name !== 'historial');
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+        if (name === 'historial') { renderHistory(); renderProgress(); }
+        window.scrollTo(0, 0);
     }
 
-    function resetManualWeekMinutes() {
-        localStorage.removeItem('afterlife_manual_week');
-        renderAllData();
-        showModal({ title: "Horas Limpiadas", body: "Se eliminaron las horas manuales previas. Ahora solo se contabiliza el tiempo registrado de esta semana." });
-    }
-
+    // ================= Inicio =================
     localStorage.removeItem('afterlife_manual_week_minutes'); // clave vieja
-    if (activeShiftStart) { restoreCalc(); } else { resetForm(); }
-    forceTimeNow();
-    updateShiftStatusDisplay();
-    renderAllData();
-    setInterval(renderAllData, 3000);
+    if (activeStart) restoreCalc(); else resetForm();
+    let renderedWeek = getStartOfWeek(new Date());
+    renderTurno();
+    renderHistory();
+    renderProgress();
+
+    setInterval(() => {
+        renderTimer();
+        const w = getStartOfWeek(new Date());
+        if (w !== renderedWeek) { renderedWeek = w; renderHistory(); renderProgress(); } // lunes: se reinicia la semana
+        else if (currentView === 'historial') renderProgress();
+    }, 1000);
 </script>
 
 </body>
